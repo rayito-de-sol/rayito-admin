@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatCurrency } from '@/utils/currency'
+import { ORDER_SOURCE_LABELS, type OrderSource } from '@/types/order'
 import { MONTH_NAMES } from './MonthRangePicker'
 import {
   EXPENSE_CATEGORY_LABELS,
@@ -31,6 +32,8 @@ const netClass = (value: number) =>
 const categoryLabel = (c: string) =>
   EXPENSE_CATEGORY_LABELS[c as ExpenseCategory] ?? c
 
+const sourceLabel = (s: string) => ORDER_SOURCE_LABELS[s as OrderSource] ?? s
+
 interface ConceptRow {
   label: string
   getValue: (m: IncomeStatementMonth) => number
@@ -42,30 +45,34 @@ interface ConceptRow {
   expand?: { open: boolean; toggle: () => void; label: string }
 }
 
-// Filas de detalle por categoría, indentadas bajo su concepto padre
-const categoryRows = (
-  categories: string[],
+// Filas de detalle (categorías o canales), indentadas bajo su concepto padre
+const detailRows = (
+  keys: string[],
   getMap: (m: IncomeStatementMonth) => Record<string, number>,
-  indent: number
+  indent: number,
+  label: (key: string) => string = categoryLabel
 ): ConceptRow[] =>
-  categories.map((c) => ({
-    label: categoryLabel(c),
-    getValue: (m: IncomeStatementMonth) => getMap(m)[c] ?? 0,
+  keys.map((k) => ({
+    label: label(k),
+    getValue: (m: IncomeStatementMonth) => getMap(m)[k] ?? 0,
     indent,
   }))
 
 /**
  * IncomeStatementTable
  * Estado de resultados: conceptos como filas y meses como columnas.
- * COGS proviene de gastos de producción; los gastos operativos se
- * dividen en administrativos y de ventas, ambos expandibles.
+ * Los ingresos se abren por canal de venta. COGS proviene de gastos de
+ * producción; los gastos operativos se dividen en administrativos y de
+ * ventas. Las tres secciones son expandibles.
  */
 export const IncomeStatementTable = ({
   statement,
 }: IncomeStatementTableProps) => {
+  const [showRevenueDetail, setShowRevenueDetail] = useState(false)
   const [showCogsDetail, setShowCogsDetail] = useState(false)
   const [showExpenseDetail, setShowExpenseDetail] = useState(false)
 
+  const revenueSources = Object.keys(statement.totals.revenue_by_source)
   const cogsCategories = Object.keys(statement.totals.cogs.by_category)
   const adminCategories = Object.keys(
     statement.totals.expenses.admin.by_category
@@ -75,7 +82,18 @@ export const IncomeStatementTable = ({
   )
 
   const rows: ConceptRow[] = [
-    { label: 'Ingresos', getValue: (m) => m.revenue },
+    {
+      label: 'Ingresos',
+      getValue: (m) => m.revenue,
+      expand: {
+        open: showRevenueDetail,
+        toggle: () => setShowRevenueDetail((v) => !v),
+        label: 'ingresos por canal',
+      },
+    },
+    ...(showRevenueDetail
+      ? detailRows(revenueSources, (m) => m.revenue_by_source, 1, sourceLabel)
+      : []),
     {
       label: 'Costo de ventas',
       getValue: (m) => m.cogs.total,
@@ -86,7 +104,7 @@ export const IncomeStatementTable = ({
       },
     },
     ...(showCogsDetail
-      ? categoryRows(cogsCategories, (m) => m.cogs.by_category, 1)
+      ? detailRows(cogsCategories, (m) => m.cogs.by_category, 1)
       : []),
     {
       label: 'Utilidad bruta',
@@ -110,7 +128,7 @@ export const IncomeStatementTable = ({
             getValue: (m: IncomeStatementMonth) => m.expenses.admin.total,
             indent: 1,
           },
-          ...categoryRows(
+          ...detailRows(
             adminCategories,
             (m) => m.expenses.admin.by_category,
             2
@@ -120,7 +138,7 @@ export const IncomeStatementTable = ({
             getValue: (m: IncomeStatementMonth) => m.expenses.sales.total,
             indent: 1,
           },
-          ...categoryRows(
+          ...detailRows(
             salesCategories,
             (m) => m.expenses.sales.by_category,
             2

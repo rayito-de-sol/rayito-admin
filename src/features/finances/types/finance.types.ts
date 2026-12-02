@@ -158,6 +158,8 @@ export interface IncomeStatementMonth {
   year: number
   month: number
   revenue: number
+  // Ingresos por canal de venta (store, shopify, whatsapp)
+  revenue_by_source: Record<string, number>
   cogs: CategoryBreakdown
   gross_profit: number
   expenses: ExpenseBreakdown
