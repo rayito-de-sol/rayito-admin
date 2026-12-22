@@ -1,9 +1,10 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { Layout } from '@/components/Layout'
 import { GlobalLoading } from '@/components/GlobalLoading'
+import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { LoginPage } from '@/pages/LoginPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { CustomersPage } from '@/pages/CustomersPage'
@@ -12,13 +13,17 @@ import { PackagesPage } from '@/pages/PackagesPage'
 import { VentasPage } from '@/pages/VentasPage'
 import { GastosPage } from '@/pages/GastosPage'
 import { EstadosFinancierosPage } from '@/pages/EstadosFinancierosPage'
-import { AnaliticaPage } from '@/pages/AnaliticaPage'
 import { VariantsPage } from '@/pages/VariantsPage'
 import { SizesPage } from '@/pages/SizesPage'
 import { ColorsPage } from '@/pages/ColorsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { initAuth } from '@/services/authInit'
 import { useAuthStore } from '@/stores/useAuthStore'
+
+// Analítica trae Recharts: se carga aparte para que las demás páginas no lo descarguen
+const AnaliticaPage = lazy(() =>
+  import('@/pages/AnaliticaPage').then((m) => ({ default: m.AnaliticaPage }))
+)
 
 /**
  * Root redirect component
@@ -130,7 +135,15 @@ function App() {
           element={
             <ProtectedRoute>
               <Layout>
-                <AnaliticaPage />
+                <Suspense
+                  fallback={
+                    <div className="flex justify-center p-12">
+                      <LoadingSpinner size="lg" />
+                    </div>
+                  }
+                >
+                  <AnaliticaPage />
+                </Suspense>
               </Layout>
             </ProtectedRoute>
           }

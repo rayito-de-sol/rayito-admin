@@ -17,7 +17,8 @@ This document provides technical guidelines and conventions for the rayito-admin
 - Tailwind CSS v4 with @tailwindcss/postcss
 - shadcn/ui (copy-paste component library)
 - Lucide React (icons)
-- Recharts through shadcn's `chart` component (Analítica page only)
+- Recharts through shadcn's `chart` component (Analítica page only; the route is
+  lazy-loaded in `App.tsx` so other pages don't download Recharts)
 
 **Authentication**
 - Supabase Auth (JWT tokens)
