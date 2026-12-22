@@ -12,6 +12,7 @@ import { PackagesPage } from '@/pages/PackagesPage'
 import { VentasPage } from '@/pages/VentasPage'
 import { GastosPage } from '@/pages/GastosPage'
 import { EstadosFinancierosPage } from '@/pages/EstadosFinancierosPage'
+import { AnaliticaPage } from '@/pages/AnaliticaPage'
 import { VariantsPage } from '@/pages/VariantsPage'
 import { SizesPage } from '@/pages/SizesPage'
 import { ColorsPage } from '@/pages/ColorsPage'
@@ -119,6 +120,17 @@ function App() {
             <ProtectedRoute>
               <Layout>
                 <EstadosFinancierosPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/analitica"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <AnaliticaPage />
               </Layout>
             </ProtectedRoute>
           }

@@ -1,0 +1,177 @@
+import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { LoadingSpinner } from '@/components/LoadingSpinner'
+import {
+  AnalyticsBuilder,
+  analyticsService,
+  configForDataset,
+  normalizeConfig,
+  toQuery,
+  type AnalyticsConfig,
+  type AnalyticsDataset,
+  type AnalyticsQuery,
+  type AnalyticsResult,
+} from '@/features/analytics'
+
+interface QueryResponse {
+  /** La consulta serializada que produjo esta respuesta */
+  key: string
+  result: AnalyticsResult | null
+  error?: string
+}
+
+/**
+ * AnaliticaPage
+ * Constructor de tablas dinámicas sobre ventas, ventas por línea, gastos y
+ * cartera. El servidor agrega y calcula subtotales y totales; la página solo
+ * arma la consulta y muestra el resultado.
+ */
+export const AnaliticaPage = () => {
+  const [datasets, setDatasets] = useState<AnalyticsDataset[]>([])
+  const [loadingDatasets, setLoadingDatasets] = useState(true)
+  const [datasetsError, setDatasetsError] = useState<string | null>(null)
+  const [config, setConfig] = useState<AnalyticsConfig | null>(null)
+  // Última respuesta, con la consulta que la produjo: mientras llega la
+  // siguiente se sigue mostrando la anterior, atenuada
+  const [response, setResponse] = useState<QueryResponse | null>(null)
+  const [retries, setRetries] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    analyticsService
+      .getDatasets()
+      .then((data) => {
+        if (cancelled) return
+        setDatasets(data)
+        const first = data[0]
+        if (first) setConfig(configForDataset(first))
+      })
+      .catch((err) => {
+        if (cancelled) return
+        setDatasetsError(
+          err instanceof Error ? err.message : 'Error al cargar la analítica'
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDatasets(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const dataset = config
+    ? datasets.find((d) => d.key === config.dataset)
+    : undefined
+
+  // La consulta solo cambia con lo que va al API: cambiar el tipo de gráfico
+  // no vuelve a consultar
+  const queryKey = config && dataset ? JSON.stringify(toQuery(config)) : null
+
+  useEffect(() => {
+    if (!queryKey) return
+    const controller = new AbortController()
+    analyticsService
+      .query(JSON.parse(queryKey) as AnalyticsQuery, controller.signal)
+      .then((result) => setResponse({ key: queryKey, result }))
+      .catch((err) => {
+        if (controller.signal.aborted) return
+        setResponse({
+          key: queryKey,
+          result: null,
+          error:
+            err instanceof Error ? err.message : 'Error al consultar los datos',
+        })
+      })
+    return () => controller.abort()
+  }, [queryKey, retries])
+
+  const loading = queryKey !== null && response?.key !== queryKey
+  const error = response?.key === queryKey ? response.error : undefined
+  const result = response?.result ?? null
+
+  const updateConfig = (next: AnalyticsConfig) => {
+    if (dataset) setConfig(normalizeConfig(next, dataset))
+  }
+
+  const changeDataset = (key: string) => {
+    const next = datasets.find((d) => d.key === key)
+    if (next && config) setConfig(configForDataset(next, config))
+  }
+
+  const resultDataset = result
+    ? datasets.find((d) => d.key === result.dataset)
+    : undefined
+  const truncatedLabel = resultDataset?.dimensions.find(
+    (d) => d.key === result?.rows[0]
+  )?.label
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-3xl font-bold">Analítica</h1>
+
+      {loadingDatasets && (
+        <Card className="flex items-center justify-center p-12">
+          <LoadingSpinner />
+        </Card>
+      )}
+
+      {datasetsError && (
+        <Card className="p-6">
+          <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+            {datasetsError}
+          </div>
+        </Card>
+      )}
+
+      {config && dataset && (
+        <AnalyticsBuilder
+          datasets={datasets}
+          dataset={dataset}
+          config={config}
+          onChange={updateConfig}
+          onDatasetChange={changeDataset}
+        />
+      )}
+
+      {error && (
+        <Card className="p-6">
+          <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+            {error}
+          </div>
+          <Button
+            variant="outline"
+            className="mt-4"
+            onClick={() => {
+              setResponse(null)
+              setRetries((n) => n + 1)
+            }}
+          >
+            Reintentar
+          </Button>
+        </Card>
+      )}
+
+      {loading && !result && (
+        <Card className="flex items-center justify-center p-12">
+          <LoadingSpinner />
+        </Card>
+      )}
+
+      {result && resultDataset && (
+        <div
+          className={`space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`}
+        >
+          {result.truncated && (
+            <p className="text-sm text-muted-foreground">
+              Se muestran solo los primeros valores de{' '}
+              {truncatedLabel?.toLowerCase()}; los totales incluyen todos los
+              datos.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -86,3 +86,24 @@ export interface AnalyticsResult {
 
 /** Tipos de gráfico del resultado */
 export type ChartType = 'barras' | 'lineas' | 'apiladas'
+
+/**
+ * Configuración completa de la vista: la consulta más el gráfico.
+ * Es lo que se guarda en la URL.
+ */
+export interface AnalyticsConfig {
+  dataset: string
+  rows: string[]
+  columns: string[]
+  measures: string[]
+  filters: AnalyticsFilter[]
+  /** YYYY-MM-DD, o '' sin límite */
+  from: string
+  /** YYYY-MM-DD, o '' sin límite */
+  to: string
+  sort: AnalyticsSort | null
+  limit: number | null
+  chart: ChartType
+  /** Medida que dibuja el gráfico; por defecto la primera */
+  chartMeasure: string | null
+}

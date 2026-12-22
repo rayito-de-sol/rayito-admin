@@ -11,6 +11,7 @@ import {
   Palette,
   Receipt,
   FileSpreadsheet,
+  ChartColumn,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -89,6 +90,16 @@ export const Navigation = ({ isCollapsed, onToggle }: NavigationProps) => {
           >
             <ShoppingBag className="h-4 w-4 flex-shrink-0" />
             {!isCollapsed && <span>Ventas</span>}
+          </NavLink>
+        </li>
+        <li>
+          <NavLink
+            to="/analitica"
+            className={linkClass}
+            title={isCollapsed ? 'Analítica' : undefined}
+          >
+            <ChartColumn className="h-4 w-4 flex-shrink-0" />
+            {!isCollapsed && <span>Analítica</span>}
           </NavLink>
         </li>
 
