@@ -4,7 +4,9 @@ import { Card } from '@/components/ui/card'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import {
   AnalyticsBuilder,
+  PivotTable,
   analyticsService,
+  buildPivot,
   configForDataset,
   normalizeConfig,
   toQuery,
@@ -100,6 +102,21 @@ export const AnaliticaPage = () => {
     if (next && config) setConfig(configForDataset(next, config))
   }
 
+  // Clic en un encabezado: alterna la dirección, o empieza de mayor a menor
+  // en una medida y alfabético en una dimensión
+  const handleSort = (by: string) => {
+    if (!config) return
+    const direction =
+      config.sort?.by === by
+        ? config.sort.direction === 'asc'
+          ? 'desc'
+          : 'asc'
+        : config.measures.includes(by)
+          ? 'desc'
+          : 'asc'
+    updateConfig({ ...config, sort: { by, direction } })
+  }
+
   const resultDataset = result
     ? datasets.find((d) => d.key === result.dataset)
     : undefined
@@ -170,6 +187,14 @@ export const AnaliticaPage = () => {
               datos.
             </p>
           )}
+          <Card className="overflow-hidden p-0">
+            <PivotTable
+              pivot={buildPivot(result, !!config?.sort)}
+              dataset={resultDataset}
+              sort={config?.sort ?? null}
+              onSort={handleSort}
+            />
+          </Card>
         </div>
       )}
     </div>

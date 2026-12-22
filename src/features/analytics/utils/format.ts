@@ -99,6 +99,31 @@ export const formatDimensionValue = (
   )
 }
 
+/**
+ * Orden natural de los valores de una dimensión: las de llaves fijas en su
+ * orden lógico (Al día, 1–30, 31–60...), las demás alfabético con números en
+ * orden numérico, y "Sin dato" al final. Los textos de tiempo ya se ordenan solos.
+ */
+export const compareDimensionValues = (
+  dimension: string,
+  a: string,
+  b: string
+): number => {
+  if (a === b) return 0
+  if (a === '') return 1
+  if (b === '') return -1
+  const fixed = CATEGORY_LABELS[dimension]
+  if (fixed) {
+    const order = Object.keys(fixed)
+    const rank = (value: string) => {
+      const index = order.indexOf(value)
+      return index === -1 ? order.length : index
+    }
+    if (rank(a) !== rank(b)) return rank(a) - rank(b)
+  }
+  return a.localeCompare(b, 'es', { numeric: true })
+}
+
 const countFormat = new Intl.NumberFormat('es-CO', {
   maximumFractionDigits: 2,
 })
