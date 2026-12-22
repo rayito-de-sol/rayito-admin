@@ -9,13 +9,18 @@ export const MAX_COLUMNS = 1
 export const MAX_MEASURES = 4
 export const MAX_LIMIT = 500
 
-/** Vista inicial de un conjunto: por mes (si existe) con la primera medida */
+/**
+ * Vista inicial de un conjunto: por mes (si existe) con la primera medida.
+ * En cartera `mes` y `mes_orden` coinciden por ahora; se prefiere `mes_orden`.
+ */
 export const configForDataset = (
   dataset: AnalyticsDataset,
   keep?: Pick<AnalyticsConfig, 'from' | 'to' | 'chart'>
 ): AnalyticsConfig => {
   const firstDimension =
-    dataset.dimensions.find((d) => d.key === 'mes') ?? dataset.dimensions[0]
+    dataset.dimensions.find((d) => d.key === 'mes_orden') ??
+    dataset.dimensions.find((d) => d.key === 'mes') ??
+    dataset.dimensions[0]
   return {
     dataset: dataset.key,
     rows: firstDimension ? [firstDimension.key] : [],
@@ -39,7 +44,8 @@ const unique = (keys: string[]) => [...new Set(keys)]
 /**
  * Deja la configuración dentro de las reglas del contrato: solo llaves del
  * conjunto, máximo 2 filas, 1 columna y 4 medidas, sin repetir dimensiones,
- * y un orden que apunte a una medida o fila elegida.
+ * un orden por cualquier medida del conjunto o por una fila elegida, y
+ * fechas en orden.
  */
 export const normalizeConfig = (
   config: AnalyticsConfig,
@@ -75,9 +81,15 @@ export const normalizeConfig = (
 
   const sort =
     config.sort &&
-    (measures.includes(config.sort.by) || rows.includes(config.sort.by))
+    (measureKeys.has(config.sort.by) || rows.includes(config.sort.by))
       ? config.sort
       : null
+
+  // El API rechaza `to` antes de `from`
+  const [from, to] =
+    config.from && config.to && config.to < config.from
+      ? [config.to, config.from]
+      : [config.from, config.to]
 
   const limit =
     config.limit && rows.length > 0
@@ -96,6 +108,8 @@ export const normalizeConfig = (
     columns,
     measures,
     filters,
+    from,
+    to,
     sort,
     limit,
     chartMeasure,

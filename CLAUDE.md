@@ -139,11 +139,11 @@ for something settled, `outline` for pending, `destructive` for overdue or dange
 --color-ring: #7a605d             /* Focus rings */
 
 /* Chart series (Analítica), brand brown and tan first */
---chart-1 … --chart-8
+--chart-1 … --chart-10
 ```
 
 Charts use shadcn's `src/components/ui/chart.tsx` over Recharts. Give each series a
-CSS-safe key (`s0`, `s1`…) and color it with `var(--chart-N)`; after eight series the
+CSS-safe key (`s0`, `s1`…) and color it with `var(--chart-N)`; after ten series the
 colors repeat.
 
 ### How to Use Color Tokens

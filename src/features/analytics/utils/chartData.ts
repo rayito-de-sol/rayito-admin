@@ -1,8 +1,11 @@
 import { formatDimensionValue } from './format'
 import type { Pivot, PivotRow } from './pivot'
 
-/** Cantidad de colores de serie definidos en index.css (--chart-1 a --chart-8) */
-const CHART_COLORS = 8
+/**
+ * Cantidad de colores de serie definidos en index.css (--chart-1 a
+ * --chart-10): alcanza para las 10 categorías de gastos
+ */
+const CHART_COLORS = 10
 
 export interface ChartSeries {
   /** Llave segura para CSS (`--color-s0`); los valores de columna pueden traer cualquier texto */

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
@@ -8,14 +9,20 @@ import {
   AnalyticsBuilder,
   AnalyticsChart,
   PivotTable,
+  PresetBar,
   analyticsService,
+  applyPreset,
   buildPivot,
   configForDataset,
+  configToParams,
+  defaultConfig,
   downloadCsv,
   normalizeConfig,
+  paramsToConfig,
   pivotToCsv,
   toQuery,
   type AnalyticsConfig,
+  type AnalyticsPreset,
   type AnalyticsDataset,
   type AnalyticsQuery,
   type AnalyticsResult,
@@ -35,10 +42,10 @@ interface QueryResponse {
  * arma la consulta y muestra el resultado.
  */
 export const AnaliticaPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [datasets, setDatasets] = useState<AnalyticsDataset[]>([])
   const [loadingDatasets, setLoadingDatasets] = useState(true)
   const [datasetsError, setDatasetsError] = useState<string | null>(null)
-  const [config, setConfig] = useState<AnalyticsConfig | null>(null)
   // Última respuesta, con la consulta que la produjo: mientras llega la
   // siguiente se sigue mostrando la anterior, atenuada
   const [response, setResponse] = useState<QueryResponse | null>(null)
@@ -49,10 +56,7 @@ export const AnaliticaPage = () => {
     analyticsService
       .getDatasets()
       .then((data) => {
-        if (cancelled) return
-        setDatasets(data)
-        const first = data[0]
-        if (first) setConfig(configForDataset(first))
+        if (!cancelled) setDatasets(data)
       })
       .catch((err) => {
         if (cancelled) return
@@ -68,9 +72,24 @@ export const AnaliticaPage = () => {
     }
   }, [])
 
+  // La configuración vive en la URL. Sin ella (o con un conjunto que ya no
+  // existe) se muestra la vista inicial, sin escribirla todavía.
+  const parsed = paramsToConfig(searchParams)
+  const parsedDataset = parsed
+    ? datasets.find((d) => d.key === parsed.dataset)
+    : undefined
+  const config =
+    parsed && parsedDataset
+      ? normalizeConfig(parsed, parsedDataset)
+      : defaultConfig(datasets)
   const dataset = config
     ? datasets.find((d) => d.key === config.dataset)
     : undefined
+
+  // Los ajustes reemplazan la entrada del historial; cambiar de conjunto o de
+  // atajo agrega una, para volver atrás con el navegador
+  const writeConfig = (next: AnalyticsConfig, newEntry = false) =>
+    setSearchParams(configToParams(next), { replace: !newEntry })
 
   // La consulta solo cambia con lo que va al API: cambiar el tipo de gráfico
   // no vuelve a consultar
@@ -99,12 +118,19 @@ export const AnaliticaPage = () => {
   const result = response?.result ?? null
 
   const updateConfig = (next: AnalyticsConfig) => {
-    if (dataset) setConfig(normalizeConfig(next, dataset))
+    if (dataset) writeConfig(normalizeConfig(next, dataset))
   }
 
   const changeDataset = (key: string) => {
     const next = datasets.find((d) => d.key === key)
-    if (next && config) setConfig(configForDataset(next, config))
+    if (next && config) writeConfig(configForDataset(next, config), true)
+  }
+
+  const selectPreset = (preset: AnalyticsPreset) => {
+    const presetDataset = datasets.find((d) => d.key === preset.dataset)
+    if (presetDataset) {
+      writeConfig(applyPreset(preset, presetDataset, config ?? undefined), true)
+    }
   }
 
   // Clic en un encabezado: alterna la dirección, o empieza de mayor a menor
@@ -147,6 +173,10 @@ export const AnaliticaPage = () => {
             {datasetsError}
           </div>
         </Card>
+      )}
+
+      {datasets.length > 0 && (
+        <PresetBar datasets={datasets} onSelect={selectPreset} />
       )}
 
       {config && dataset && (

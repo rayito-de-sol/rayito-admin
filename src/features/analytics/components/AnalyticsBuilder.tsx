@@ -53,10 +53,9 @@ export const AnalyticsBuilder = ({
     key: m.key,
     label: m.label,
   }))
+  // El API ordena por cualquier medida del conjunto, aunque no se muestre
   const sortOptions = [
-    ...config.measures.map(
-      (key) => measureOptions.find((m) => m.key === key) ?? { key, label: key }
-    ),
+    ...measureOptions,
     ...config.rows.map(
       (key) =>
         dimensionOptions.find((d) => d.key === key) ?? { key, label: key }
@@ -117,6 +116,7 @@ export const AnalyticsBuilder = ({
             max={MAX_ROWS}
             onChange={(rows) => onChange({ ...config, rows })}
             addPlaceholder="Agregar fila"
+            numbered
           />
         </div>
         <div>

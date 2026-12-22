@@ -21,6 +21,8 @@ interface KeyListPickerProps {
   max: number
   onChange: (keys: string[]) => void
   addPlaceholder: string
+  /** Numera los chips cuando el orden es el nivel (filas) */
+  numbered?: boolean
 }
 
 /**
@@ -36,6 +38,7 @@ export const KeyListPicker = ({
   max,
   onChange,
   addPlaceholder,
+  numbered = false,
 }: KeyListPickerProps) => {
   const labelOf = (key: string) =>
     options.find((option) => option.key === key)?.label ?? key
@@ -45,7 +48,7 @@ export const KeyListPicker = ({
     <div className="flex flex-wrap items-center gap-2">
       {selected.map((key, index) => (
         <Badge key={key} variant="secondary" className="gap-1 py-1 pr-1">
-          {selected.length > 1 && (
+          {numbered && selected.length > 1 && (
             <span className="text-muted-foreground">{index + 1}.</span>
           )}
           {labelOf(key)}

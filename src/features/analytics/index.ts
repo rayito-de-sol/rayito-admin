@@ -5,6 +5,7 @@ export { analyticsService } from './api/analyticsService'
 export { AnalyticsBuilder } from './components/AnalyticsBuilder'
 export { PivotTable } from './components/PivotTable'
 export { AnalyticsChart } from './components/AnalyticsChart'
+export { PresetBar } from './components/PresetBar'
 
 // Utils
 export {
@@ -18,6 +19,13 @@ export {
 export { buildPivot, type Pivot, type PivotRow } from './utils/pivot'
 export { buildChartData, type ChartData } from './utils/chartData'
 export { pivotToCsv, downloadCsv } from './utils/csv'
+export {
+  PRESETS,
+  applyPreset,
+  defaultConfig,
+  type AnalyticsPreset,
+} from './utils/presets'
+export { configToParams, paramsToConfig } from './utils/urlState'
 export {
   compareDimensionValues,
   formatDimensionValue,
