@@ -2,13 +2,18 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
+import { todayISO } from '@/utils/date'
+import { Download } from 'lucide-react'
 import {
   AnalyticsBuilder,
+  AnalyticsChart,
   PivotTable,
   analyticsService,
   buildPivot,
   configForDataset,
+  downloadCsv,
   normalizeConfig,
+  pivotToCsv,
   toQuery,
   type AnalyticsConfig,
   type AnalyticsDataset,
@@ -123,6 +128,8 @@ export const AnaliticaPage = () => {
   const truncatedLabel = resultDataset?.dimensions.find(
     (d) => d.key === result?.rows[0]
   )?.label
+  // Con un orden pedido se respeta el del servidor
+  const pivot = result ? buildPivot(result, !!config?.sort) : null
 
   return (
     <div className="space-y-6">
@@ -176,22 +183,52 @@ export const AnaliticaPage = () => {
         </Card>
       )}
 
-      {result && resultDataset && (
+      {pivot && resultDataset && config && (
         <div
           className={`space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`}
         >
-          {result.truncated && (
-            <p className="text-sm text-muted-foreground">
-              Se muestran solo los primeros valores de{' '}
-              {truncatedLabel?.toLowerCase()}; los totales incluyen todos los
-              datos.
-            </p>
-          )}
+          <Card className="p-4">
+            <AnalyticsChart
+              pivot={pivot}
+              dataset={resultDataset}
+              chart={config.chart}
+              measure={config.chartMeasure}
+              onChartChange={(chart) => updateConfig({ ...config, chart })}
+              onMeasureChange={(chartMeasure) =>
+                updateConfig({ ...config, chartMeasure })
+              }
+            />
+          </Card>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {result?.truncated && (
+              <p className="text-sm text-muted-foreground">
+                Se muestran solo los primeros valores de{' '}
+                {truncatedLabel?.toLowerCase()}; los totales incluyen todos los
+                datos.
+              </p>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="ml-auto"
+              onClick={() =>
+                downloadCsv(
+                  `analitica-${resultDataset.key}-${todayISO()}.csv`,
+                  pivotToCsv(pivot, resultDataset)
+                )
+              }
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Exportar CSV
+            </Button>
+          </div>
+
           <Card className="overflow-hidden p-0">
             <PivotTable
-              pivot={buildPivot(result, !!config?.sort)}
+              pivot={pivot}
               dataset={resultDataset}
-              sort={config?.sort ?? null}
+              sort={config.sort}
               onSort={handleSort}
             />
           </Card>

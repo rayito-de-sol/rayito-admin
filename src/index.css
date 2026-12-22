@@ -90,6 +90,9 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-chart-8: var(--chart-8);
+  --color-chart-7: var(--chart-7);
+  --color-chart-6: var(--chart-6);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -141,11 +144,16 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Series de gráficos (Analítica): primero los colores de marca, luego
+     tonos cálidos que se distinguen entre sí */
+  --chart-1: #7a605d; /* brand brown */
+  --chart-2: #c4b098; /* brand tan */
+  --chart-3: #4f7c8a;
+  --chart-4: #d08c60;
+  --chart-5: #8a9a5b;
+  --chart-6: #a3546b;
+  --chart-7: #5b6c9a;
+  --chart-8: #e0b04f;
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);

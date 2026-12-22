@@ -17,6 +17,7 @@ This document provides technical guidelines and conventions for the rayito-admin
 - Tailwind CSS v4 with @tailwindcss/postcss
 - shadcn/ui (copy-paste component library)
 - Lucide React (icons)
+- Recharts through shadcn's `chart` component (Analítica page only)
 
 **Authentication**
 - Supabase Auth (JWT tokens)
@@ -136,7 +137,14 @@ for something settled, `outline` for pending, `destructive` for overdue or dange
 --color-border: #e5e5e5
 --color-input: #e5e5e5
 --color-ring: #7a605d             /* Focus rings */
+
+/* Chart series (Analítica), brand brown and tan first */
+--chart-1 … --chart-8
 ```
+
+Charts use shadcn's `src/components/ui/chart.tsx` over Recharts. Give each series a
+CSS-safe key (`s0`, `s1`…) and color it with `var(--chart-N)`; after eight series the
+colors repeat.
 
 ### How to Use Color Tokens
 
