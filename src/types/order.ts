@@ -41,25 +41,6 @@ export interface Order {
   items?: OrderItem[]
 }
 
-export interface SourceSummary {
-  revenue: number
-  orders: number
-}
-
-export interface MonthlySummary {
-  year: number
-  month: number
-  revenue: number
-  orders: number
-}
-
-export interface OrdersSummary {
-  total_revenue: number
-  total_orders: number
-  by_source: Record<OrderSource, SourceSummary>
-  by_month: MonthlySummary[]
-}
-
 export interface CreateOrderItemRequest {
   variant_id: string
   quantity: number

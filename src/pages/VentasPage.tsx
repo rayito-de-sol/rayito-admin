@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
-import { SalesSummaryCards } from '@/components/SalesSummaryCards'
 import { OrdersList } from '@/components/OrdersList'
 import { ManualOrderModal } from '@/components/ManualOrderModal'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -12,11 +11,10 @@ import { ordersService, type OrderFilters } from '@/services/ordersService'
 import { customersService } from '@/services/customers'
 import type { Customer } from '@/types/customer'
 import { shopifyService } from '@/services/shopifyService'
-import type { Order, OrdersSummary, OrderSource } from '@/types/order'
+import type { Order, OrderSource } from '@/types/order'
 import { ORDER_SOURCE_LABELS } from '@/types/order'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { formatCurrency } from '@/utils/currency'
-import { formatDateOnly } from '@/utils/date'
 import { toast } from '@/utils/toast'
 import { RefreshCw, Plus, Settings, Upload } from 'lucide-react'
 
@@ -31,7 +29,7 @@ const SOURCE_TABS: { value: SourceFilter; label: string }[] = [
 
 /**
  * VentasPage
- * Unified orders dashboard showing revenue across all channels.
+ * Unified orders list across all channels.
  * Supports filtering by channel and date range for P&G use.
  */
 export const VentasPage = () => {
@@ -40,13 +38,11 @@ export const VentasPage = () => {
 
   const [activeTab, setActiveTab] = useState<SourceFilter>('all')
   // Días calendario en Colombia (YYYY-MM-DD), ambos incluidos; '' = sin límite.
-  // Filtran la tabla y las tarjetas de resumen.
+  // Filtran la tabla.
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [orders, setOrders] = useState<Order[]>([])
-  const [summary, setSummary] = useState<OrdersSummary | null>(null)
   const [loadingOrders, setLoadingOrders] = useState(false)
-  const [loadingSummary, setLoadingSummary] = useState(false)
   const [ordersError, setOrdersError] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [settingUp, setSettingUp] = useState(false)
@@ -89,33 +85,11 @@ export const VentasPage = () => {
     }
   }, [])
 
-  const fetchSummary = useCallback(async (signal?: AbortSignal) => {
-    setLoadingSummary(true)
-    try {
-      const data = await ordersService.getOrdersSummary(
-        fromDate || undefined,
-        toDate || undefined,
-        signal,
-      )
-      setSummary(data)
-    } catch {
-      // Summary is non-critical; silently ignore
-    } finally {
-      if (!signal?.aborted) setLoadingSummary(false)
-    }
-  }, [fromDate, toDate])
-
   useEffect(() => {
     const controller = new AbortController()
     fetchOrders(controller.signal)
     return () => controller.abort()
   }, [fetchOrders])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchSummary(controller.signal)
-    return () => controller.abort()
-  }, [fetchSummary])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -140,7 +114,6 @@ export const VentasPage = () => {
         `Sincronización completada: ${result.synced} órdenes importadas, ${result.skipped} omitidas`,
       )
       fetchOrders()
-      fetchSummary()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error al sincronizar con Shopify')
     } finally {
@@ -172,7 +145,6 @@ export const VentasPage = () => {
 
   const handleOrderCreated = () => {
     fetchOrders()
-    fetchSummary()
   }
 
   const handleEditOrder = (order: Order) => {
@@ -188,7 +160,6 @@ export const VentasPage = () => {
       toast.success('Pedido eliminado')
       setDeletingOrder(null)
       fetchOrders()
-      fetchSummary()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error al eliminar el pedido')
     } finally {
@@ -206,23 +177,12 @@ export const VentasPage = () => {
           onSuccess={() => {
             toast.success('Ventas importadas')
             fetchOrders()
-            fetchSummary()
           }}
           onCancel={() => setShowImport(false)}
         />
       </div>
     )
   }
-
-  // Sin fechas, el API resume el último mes; con alguna, el mismo rango que la tabla
-  const summaryPeriod =
-    fromDate && toDate
-      ? `${formatDateOnly(fromDate)} – ${formatDateOnly(toDate)}`
-      : fromDate
-        ? `desde ${formatDateOnly(fromDate)}`
-        : toDate
-          ? `hasta ${formatDateOnly(toDate)}`
-          : 'último mes'
 
   return (
     <div className="space-y-6 p-6">
@@ -273,7 +233,7 @@ export const VentasPage = () => {
         </div>
       </div>
 
-      {/* Rango de fechas: filtra las tarjetas de resumen y la tabla */}
+      {/* Rango de fechas: filtra la tabla */}
       <div className="flex flex-wrap items-center gap-3">
         <DateRangeFilter
           from={fromDate}
@@ -283,13 +243,7 @@ export const VentasPage = () => {
             setToDate(to)
           }}
         />
-        <span className="ml-auto text-sm text-[var(--color-muted-foreground)]">
-          Resumen: {summaryPeriod}
-        </span>
       </div>
-
-      {/* Summary cards */}
-      <SalesSummaryCards summary={summary} loading={loadingSummary} />
 
       {/* Channel filter tabs */}
       <div className="flex gap-1 border-b">
@@ -357,20 +311,14 @@ export const VentasPage = () => {
       <MarkOrderPaidDialog
         order={payingOrder}
         onClose={() => setPayingOrder(null)}
-        onSuccess={() => {
-          fetchOrders()
-          fetchSummary()
-        }}
+        onSuccess={() => fetchOrders()}
       />
 
       {/* Cancelar pedido */}
       <CancelOrderDialog
         order={cancellingOrder}
         onClose={() => setCancellingOrder(null)}
-        onSuccess={() => {
-          fetchOrders()
-          fetchSummary()
-        }}
+        onSuccess={() => fetchOrders()}
       />
     </div>
   )

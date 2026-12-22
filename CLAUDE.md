@@ -57,8 +57,8 @@ rayito-admin/
 billed with a "cuenta de cobro" and pays later.
 
 Watch the word "Tienda" in Ventas: there it means the wholesale **channel**
-(`order.source === 'store'`), not the customer. The channel tabs and summary cards
-keep that label on purpose.
+(`order.source === 'store'`), not the customer. The channel tabs keep that label on
+purpose.
 
 Cuentas de cobro are never created by hand. Registering a sale to a tienda produces
 one, so the collections feature only lists them and changes their state.

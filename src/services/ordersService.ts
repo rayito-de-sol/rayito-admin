@@ -1,7 +1,6 @@
 import { apiClient } from './api/client'
 import type {
   Order,
-  OrdersSummary,
   CreateOrderRequest,
   UpdateOrderRequest,
   OrderSource,
@@ -51,20 +50,6 @@ export const ordersService = {
 
       const query = params.toString() ? `?${params.toString()}` : ''
       const res = await apiClient.get<Order[]>(`/orders${query}`, { signal })
-      return res.data
-    } catch (error) {
-      if (error instanceof AxiosError && error.code === 'ERR_CANCELED') throw error
-      throw new Error(getOrderErrorMessage(error), { cause: error })
-    }
-  },
-
-  async getOrdersSummary(from?: string, to?: string, signal?: AbortSignal): Promise<OrdersSummary> {
-    try {
-      const params = new URLSearchParams()
-      if (from) params.set('from', from)
-      if (to) params.set('to', to)
-      const query = params.toString() ? `?${params.toString()}` : ''
-      const res = await apiClient.get<OrdersSummary>(`/orders/summary${query}`, { signal })
       return res.data
     } catch (error) {
       if (error instanceof AxiosError && error.code === 'ERR_CANCELED') throw error
